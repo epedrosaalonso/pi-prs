@@ -78,10 +78,10 @@ stops automatically when the pull request closes or merges.
 Start watching with a prompt that asks pi to assess and handle review feedback:
 
 ```text
-/pr watch --babysit
+/pr babysit
 ```
 
-Once watching starts, `--babysit` sends a visible instruction message ahead of
+`/pr watch --babysit` does exactly the same thing. Both send a visible instruction message ahead of
 the initial review feedback and CI failures. The instructions and feedback use
 the same ordered delivery path: they start an agent turn when idle or queue as
 follow-ups when busy, without interrupting current work. Plain `/pr watch`
@@ -103,7 +103,7 @@ These are instructions for the agent, not an enforced automation policy. They
 apply to feedback already in context and future feedback in this session until
 you tell the agent to stop. `/pr unwatch` stops new deliveries; it doesn't retract
 the prompt or cancel work already underway. Automatic session reattachment
-reuses those instructions; explicitly running `/pr watch --babysit` again still
+reuses those instructions; explicitly running `/pr babysit` again still
 adds a fresh prompt.
 
 ## 🧩 Footer widgets

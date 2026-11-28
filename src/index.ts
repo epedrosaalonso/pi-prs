@@ -31,7 +31,7 @@ import {
   type WatchState,
 } from "./watch-state.ts";
 
-const USAGE = "Usage: /pr triage | /pr watch [--babysit] | /pr unwatch";
+const USAGE = "Usage: /pr triage | /pr watch [--babysit] | /pr babysit | /pr unwatch";
 
 export default async function (pi: ExtensionAPI) {
   await loadHtmlConverter();
@@ -119,10 +119,11 @@ export default async function (pi: ExtensionAPI) {
           description: "Load review feedback and CI failures, then watch",
         },
         {
-          value: "watch --babysit",
-          label: "watch --babysit",
+          value: "babysit",
+          label: "babysit",
           description: "Watch and assess feedback, fix valid findings, reply and resolve",
         },
+        { value: "watch --babysit", label: "watch --babysit", description: "Alias for babysit" },
         { value: "unwatch", label: "unwatch", description: "Stop watching" },
       ];
       const matches = options.filter((option) =>
@@ -147,8 +148,9 @@ export default async function (pi: ExtensionAPI) {
         return;
       }
 
-      const babysit = words.length === 2 && words[1] === "--babysit";
-      if (action !== "watch" || (words.length !== 1 && !babysit)) {
+      const babysit = (action === "babysit" && words.length === 1) ||
+        (action === "watch" && words.length === 2 && words[1] === "--babysit");
+      if (!babysit && !(action === "watch" && words.length === 1)) {
         ctx.ui.notify(USAGE, action ? "warning" : "info");
         return;
       }

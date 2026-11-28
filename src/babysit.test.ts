@@ -288,22 +288,37 @@ test("cancellation when watching is published skips the prompt and initial feedb
   assert.deepEqual(deliveries, []);
 });
 
-test("pr completion and usage expose babysitting only as a watch flag", async (t) => {
+test("babysit delivers the same instructions and initial feedback as watch --babysit", async (t) => {
+  const original = await setup(t);
+  const alias = await setup(t);
+  for (const [h, args] of [[original, "watch --babysit"], [alias, "babysit"]] as const) {
+    h.state.ciFailure = true;
+    h.start();
+    await h.command.handler(args, h.context());
+  }
+  assert.deepEqual(alias.deliveries, ["prompt", FEEDBACK_MESSAGE_TYPE, CI_FAILURE_MESSAGE_TYPE]);
+  assert.deepEqual(alias.messages, original.messages);
+  assert.deepEqual(alias.customMessages, original.customMessages);
+  assert.deepEqual(alias.notifications, original.notifications);
+});
+
+test("pr completion and usage expose both babysit commands", async (t) => {
   const { command, context, notifications, messages, execCalls } = await setup(t);
   const complete = command.getArgumentCompletions!;
   assert.deepEqual((await complete(""))?.map((item) => item.value), [
-    "triage", "watch", "watch --babysit", "unwatch",
+    "triage", "watch", "babysit", "watch --babysit", "unwatch",
   ]);
   for (const prefix of ["watch ", "watch --b"]) {
     assert.deepEqual((await complete(prefix))?.map((item) => item.value), [
       "watch --babysit",
     ]);
   }
-  assert.equal(await complete("baby"), null);
+  assert.deepEqual((await complete("baby"))?.map((item) => item.value), ["babysit"]);
   assert.equal(await complete("unwatch --"), null);
 
   const invalid = [
-    "babysit",
+    "babysit extra",
+    "babysit --babysit",
     "--babysit",
     "--babysit watch",
     "watch --unknown",
@@ -315,9 +330,9 @@ test("pr completion and usage expose babysitting only as a watch flag", async (t
   await command.handler("", context());
   for (const args of invalid) await command.handler(args, context());
   assert.deepEqual(notifications, [
-    { text: "Usage: /pr triage | /pr watch [--babysit] | /pr unwatch", type: "info" },
+    { text: "Usage: /pr triage | /pr watch [--babysit] | /pr babysit | /pr unwatch", type: "info" },
     ...invalid.map(() => ({
-      text: "Usage: /pr triage | /pr watch [--babysit] | /pr unwatch", type: "warning",
+      text: "Usage: /pr triage | /pr watch [--babysit] | /pr babysit | /pr unwatch", type: "warning",
     })),
   ]);
   assert.deepEqual(messages, []);
