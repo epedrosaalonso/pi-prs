@@ -6,8 +6,10 @@ session: footer widgets, review feedback, CI failures, and watching.
 ## 🚀 Installation
 
 ```sh
-pi install npm:pi-prs
+pi install git:github.com/epedrosaalonso/pi-prs@feat/pr-triage
 ```
+
+This is a fork of [mavam/pi-prs](https://github.com/mavam/pi-prs). Use the fork **instead of** the upstream npm package, not alongside it: both register `/pr`.
 
 Install [GitHub CLI](https://cli.github.com/) and authenticate it before using
 the extension.
@@ -18,7 +20,9 @@ pi-prs resolves the pull request for the current branch on its own and keeps it
 fresh in the background. Fork and upstream remotes both work, and switching
 branches re-resolves immediately.
 
-Start watching that pull request for review feedback and CI failures:
+To choose what Pi investigates, run `/pr triage` from the PR branch in an interactive session. Pick one unresolved review comment or failed CI check. Pi puts a request in your editor asking it to verify that item and propose a fix; edit it, submit it, or discard it. Escape closes the picker without creating a draft. Triage does not send a message, start a watch, or change GitHub. If you already have a watch running, `/pr unwatch` stops new automatic deliveries.
+
+To watch that pull request for review feedback and CI failures instead:
 
 ```text
 /pr watch

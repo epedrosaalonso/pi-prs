@@ -292,7 +292,7 @@ test("pr completion and usage expose babysitting only as a watch flag", async (t
   const { command, context, notifications, messages, execCalls } = await setup(t);
   const complete = command.getArgumentCompletions!;
   assert.deepEqual((await complete(""))?.map((item) => item.value), [
-    "watch", "watch --babysit", "unwatch",
+    "triage", "watch", "watch --babysit", "unwatch",
   ]);
   for (const prefix of ["watch ", "watch --b"]) {
     assert.deepEqual((await complete(prefix))?.map((item) => item.value), [
@@ -310,17 +310,60 @@ test("pr completion and usage expose babysitting only as a watch flag", async (t
     "watch --babysit extra",
     "watch --babysit --babysit",
     "unwatch --babysit",
+    "triage --babysit",
   ];
   await command.handler("", context());
   for (const args of invalid) await command.handler(args, context());
   assert.deepEqual(notifications, [
-    { text: "Usage: /pr watch [--babysit] | /pr unwatch", type: "info" },
+    { text: "Usage: /pr triage | /pr watch [--babysit] | /pr unwatch", type: "info" },
     ...invalid.map(() => ({
-      text: "Usage: /pr watch [--babysit] | /pr unwatch", type: "warning",
+      text: "Usage: /pr triage | /pr watch [--babysit] | /pr unwatch", type: "warning",
     })),
   ]);
   assert.deepEqual(messages, []);
   assert.deepEqual(execCalls, []);
+});
+
+for (const action of ["review", "CI", "cancel", "existing draft", "unavailable", "empty"] as const) {
+  test(`triage: ${action} never sends or starts watching`, async (t) => {
+    const h = await setup(t);
+    h.state.ciFailure = action !== "empty";
+    h.state.feedback = action !== "empty";
+    h.state.failFeedback = action === "unavailable";
+    const ctx = h.context();
+    ctx.hasUI = true;
+    let draft = action === "existing draft" ? "keep this" : "";
+    ctx.ui.getEditorText = () => draft;
+    ctx.ui.setEditorText = (text) => { draft = text; };
+    ctx.ui.select = async (_title, items) => {
+      assert.notEqual(action, "empty");
+      assert.equal(items.length, action === "unavailable" ? 1 : 2);
+      if (action === "cancel") return undefined;
+      return items.find((s) => s.includes(action === "CI" || action === "unavailable" ? "CI ·" : "Review ·"));
+    };
+    await h.command.handler("triage", ctx);
+    assert.deepEqual(h.deliveries, []);
+    assert.equal(restoreWatch(h.sessionManager.getBranch()), undefined);
+    if (action === "CI" || action === "unavailable") {
+      assert.match(draft, /https:\/\/ci\.example\/test/);
+      assert.doesNotMatch(draft, /Please fix this/);
+      if (action === "unavailable") assert.match(h.notifications[0]!.text, /Could not load review comments/);
+    } else if (action === "review") {
+      assert.match(draft, /Please fix this/);
+      assert.doesNotMatch(draft, /ci\.example/);
+    } else {
+      assert.equal(draft, action === "existing draft" ? "keep this" : "");
+      if (action === "empty") assert.match(h.notifications[0]!.text, /No unresolved review comments/);
+    }
+  });
+}
+
+test("headless triage does not fetch or start a turn", async (t) => {
+  const h = await setup(t);
+  await h.command.handler("triage", h.context());
+  assert.deepEqual(h.execCalls, []);
+  assert.deepEqual(h.deliveries, []);
+  assert.match(h.notifications[0]!.text, /interactive editor/);
 });
 
 async function waitUntil(check: () => boolean) {

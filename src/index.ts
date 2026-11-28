@@ -23,6 +23,7 @@ import { formatModelMessage } from "./format.ts";
 import { loadHtmlConverter } from "./markdown.ts";
 import { FEEDBACK_MESSAGE_TYPE, registerFeedbackRenderer } from "./message.ts";
 import { createPoller } from "./poller.ts";
+import { triage } from "./triage.ts";
 import {
   restoreWatch,
   samePullRequest,
@@ -30,7 +31,7 @@ import {
   type WatchState,
 } from "./watch-state.ts";
 
-const USAGE = "Usage: /pr watch [--babysit] | /pr unwatch";
+const USAGE = "Usage: /pr triage | /pr watch [--babysit] | /pr unwatch";
 
 export default async function (pi: ExtensionAPI) {
   await loadHtmlConverter();
@@ -108,9 +109,10 @@ export default async function (pi: ExtensionAPI) {
 
   pi.registerCommand("pr", {
     description:
-      "Watch pull request feedback and CI failures, optionally with babysitting instructions",
+      "Triage one PR item or watch review feedback and CI failures",
     getArgumentCompletions: (prefix) => {
       const options = [
+        { value: "triage", label: "triage", description: "Pick one PR item and draft a request without sending it" },
         {
           value: "watch",
           label: "watch",
@@ -131,6 +133,8 @@ export default async function (pi: ExtensionAPI) {
     handler: async (args, ctx) => {
       const words = args.trim().split(/\s+/).filter(Boolean);
       const action = words[0];
+
+      if (action === "triage" && words.length === 1) return triage(pi, ctx);
 
       if (action === "unwatch" && words.length === 1) {
         const stopped = poller.unwatch();
