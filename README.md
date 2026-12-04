@@ -6,8 +6,10 @@ session: footer widgets, review feedback, CI failures, and watching.
 ## 🚀 Installation
 
 ```sh
-pi install npm:pi-prs
+pi install git:github.com/epedrosaalonso/pi-prs@feat/pr-triage
 ```
+
+This is a fork of [mavam/pi-prs](https://github.com/mavam/pi-prs). Use the fork **instead of** the upstream npm package, not alongside it: both register `/pr`.
 
 Install [GitHub CLI](https://cli.github.com/) and authenticate it before using
 the extension.
@@ -18,7 +20,9 @@ pi-prs resolves the pull request for the current branch on its own and keeps it
 fresh in the background. Fork and upstream remotes both work, and switching
 branches re-resolves immediately.
 
-Start watching that pull request for review feedback and CI failures:
+To choose what Pi investigates, run `/pr triage` from the PR branch in an interactive session. Pick one unresolved review comment or failed CI check. Pi puts a request in your editor asking it to verify that item and propose a fix; edit it, submit it, or discard it. Escape closes the picker without creating a draft. Triage does not send a message, start a watch, or change GitHub. If you already have a watch running, `/pr unwatch` stops new automatic deliveries.
+
+To watch that pull request for review feedback and CI failures instead:
 
 ```text
 /pr watch
@@ -74,10 +78,10 @@ stops automatically when the pull request closes or merges.
 Start watching with a prompt that asks pi to assess and handle review feedback:
 
 ```text
-/pr watch --babysit
+/pr babysit
 ```
 
-Once watching starts, `--babysit` sends a visible instruction message ahead of
+`/pr watch --babysit` does exactly the same thing. Both send a visible instruction message ahead of
 the initial review feedback and CI failures. The instructions and feedback use
 the same ordered delivery path: they start an agent turn when idle or queue as
 follow-ups when busy, without interrupting current work. Plain `/pr watch`
@@ -99,7 +103,7 @@ These are instructions for the agent, not an enforced automation policy. They
 apply to feedback already in context and future feedback in this session until
 you tell the agent to stop. `/pr unwatch` stops new deliveries; it doesn't retract
 the prompt or cancel work already underway. Automatic session reattachment
-reuses those instructions; explicitly running `/pr watch --babysit` again still
+reuses those instructions; explicitly running `/pr babysit` again still
 adds a fresh prompt.
 
 ## 🧩 Footer widgets
